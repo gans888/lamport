@@ -211,7 +211,9 @@ def _leftovers() -> set[str]:
     return {p.name for p in Path(tempfile.gettempdir()).glob("lamport-hot-*")}
 
 
-def test_no_hot_copy_is_left_behind() -> None:
+def test_no_hot_copy_is_left_behind(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A private temp directory: other pytest workers' live hot copies sit in the shared one (#409).
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     before = _leftovers()
     residency.size_mix([(SMALL, 1.0)], SN40L, WORKLOAD, ttft_target_s=2.0, tpot_target_s=0.05)
     residency.plan_mix([(SMALL, 1.0)], SN40L, {"concurrency": 8, "context": 2048, "mode": "hal"})
