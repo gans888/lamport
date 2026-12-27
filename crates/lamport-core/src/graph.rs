@@ -1045,7 +1045,7 @@ impl Graph {
         }
         let (devices, cost) = self.spend(&cols);
         let (rate, start);
-        let lost = || CostError::Plan("deployment graph: lost an earlier stage's optimum".into());
+        let lost = || CostError::Solver("deployment graph: lost an earlier stage's optimum".into());
         match goal {
             Goal::MaxRate => {
                 Self::objective(&mut m, &[(cols.rate, -1.0)]);

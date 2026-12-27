@@ -22,7 +22,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::ops::{Bound, RangeBounds};
 
-use highs::{HighsModelStatus, RowProblem, Sense};
+use highs::{HighsModelStatus, HighsSolutionStatus, RowProblem, Sense};
 
 use super::inventory::Shard;
 use super::step::{StepLoad, UniformEmaxCache};
@@ -2222,6 +2222,22 @@ pub(crate) struct Solved {
     col_dual: Vec<f64>,
 }
 
+/// Branch-and-bound nodes a placement MIP may use (#396): a work limit, so the answer doesn't
+/// depend on how busy the machine is, as a wall-clock limit's did. Across the test suite's
+/// 18,314 placement MIPs, the largest that proved optimality took 14,989 nodes.
+const MIP_MAX_NODES: i32 = 20_000;
+/// Relative gap at which a MIP stopped by `MIP_MAX_NODES` keeps its incumbent (#396). The
+/// suite's 12 MIPs that never proved optimality at zero gap were all within 2.8e-7 of their
+/// bound from the root node: solver feasibility noise, not a better placement. Wider is a
+/// solver error. With one thread and a fixed seed the incumbent at the limit is reproducible.
+const NODE_LIMIT_GAP: f64 = 1e-6;
+
+/// The error for a solve that ended without an answer (a limit, or a status other than optimal
+/// or infeasible): a solver error, which the search never reads as an infeasible plan (#396).
+fn solver_failed(status: HighsModelStatus) -> CostError {
+    CostError::Solver(format!("placement solver failed: {status:?}"))
+}
+
 /// Solver settings tried in turn when HiGHS fails numerically (#384): its default path, then
 /// presolve off, then the primal simplex, then the interior-point solver with crossover. The
 /// outer graph solve has near-parallel columns (configurations whose rates differ in the seventh
@@ -2277,7 +2293,7 @@ fn run_highs(
             Err(e) => last = format!("{e:?}"),
         }
     }
-    Err(CostError::Plan(format!(
+    Err(CostError::Solver(format!(
         "placement solver failed on every solver path (last: {last})"
     )))
 }
@@ -2293,7 +2309,9 @@ fn solve_exact(
             // No gap: a gap would let the solver path choose among near-optimal integer choices.
             model.set_option("mip_rel_gap", 0.0);
             model.set_option("mip_abs_gap", 0.0);
-            model.set_option("time_limit", 60.0);
+            // A work limit, not a wall-clock one: a time limit made the answer depend on how
+            // busy the machine was (#396). Reaching it is a solver error, never "infeasible".
+            model.set_option("mip_max_nodes", MIP_MAX_NODES);
         }
         if let Some(x) = start {
             // Only a hint: a rejected start leaves the search as it was.
@@ -2308,20 +2326,25 @@ fn solve_exact(
             model.set_option("random_seed", seed);
         });
     })?;
+    let at_node_limit = mip
+        && solved.status() == HighsModelStatus::ReachedSolutionLimit
+        && solved.primal_solution_status() == HighsSolutionStatus::Feasible
+        && solved.mip_gap() <= NODE_LIMIT_GAP;
     match solved.status() {
-        HighsModelStatus::Optimal => {
-            let sol = solved.get_solution();
-            Ok(Some(Solved {
-                x: sol.columns().to_vec(),
-                fun: solved.objective_value(),
-                row_dual: sol.dual_rows().to_vec(),
-                col_dual: sol.dual_columns().to_vec(),
-            }))
-        }
+        HighsModelStatus::Optimal => Ok(Some(solved_values(&solved))),
+        _ if at_node_limit => Ok(Some(solved_values(&solved))),
         HighsModelStatus::Infeasible => Ok(None),
-        other => Err(CostError::Plan(format!(
-            "placement solver failed: {other:?}"
-        ))),
+        other => Err(solver_failed(other)),
+    }
+}
+
+fn solved_values(solved: &highs::SolvedModel) -> Solved {
+    let sol = solved.get_solution();
+    Solved {
+        x: sol.columns().to_vec(),
+        fun: solved.objective_value(),
+        row_dual: sol.dual_rows().to_vec(),
+        col_dual: sol.dual_columns().to_vec(),
     }
 }
 
@@ -2365,7 +2388,9 @@ pub(crate) fn solve_canonical(
     m: &Milp,
     start: Option<&[f64]>,
 ) -> Result<Option<(Vec<f64>, f64)>, CostError> {
-    let fail = |what: &str| CostError::Plan(format!("canonical placement: {what}"));
+    // Not "infeasible": the first stage found a placement, so a later stage losing it is the
+    // solver's failure (#396).
+    let fail = |what: &str| CostError::Solver(format!("canonical placement: {what}"));
     let Some(first) = solve_mip(m, false, start)? else {
         return Ok(None);
     };
@@ -2427,9 +2452,7 @@ fn solve_lp_with_duals(pb: &RowProblem) -> Result<Option<(Vec<f64>, f64)>, CostE
             solved.objective_value(),
         ))),
         HighsModelStatus::Infeasible => Ok(None),
-        other => Err(CostError::Plan(format!(
-            "placement solver failed: {other:?}"
-        ))),
+        other => Err(solver_failed(other)),
     }
 }
 
@@ -2440,7 +2463,7 @@ fn solve_problem(pb: RowProblem, mip: bool) -> Result<Option<(Vec<f64>, f64)>, C
     model.set_option("threads", 1);
     if mip {
         model.set_option("mip_rel_gap", 1e-6);
-        model.set_option("time_limit", 60.0);
+        model.set_option("mip_max_nodes", MIP_MAX_NODES);
     }
     let solved = model.solve();
     match solved.status() {
@@ -2449,9 +2472,7 @@ fn solve_problem(pb: RowProblem, mip: bool) -> Result<Option<(Vec<f64>, f64)>, C
             solved.objective_value(),
         ))),
         HighsModelStatus::Infeasible => Ok(None),
-        other => Err(CostError::Plan(format!(
-            "placement solver failed: {other:?}"
-        ))),
+        other => Err(solver_failed(other)),
     }
 }
 
@@ -3112,5 +3133,21 @@ mod tests {
             0,
             "a canonical vertex fell back to the solver's values"
         );
+    }
+
+    /// A solve that stops without an answer is a solver error, which the search propagates,
+    /// never `CostError::Plan`, which it reads as an infeasible split and skips (#396).
+    #[test]
+    fn limits_and_solver_errors_are_never_infeasible() {
+        for st in [
+            HighsModelStatus::ReachedTimeLimit,
+            HighsModelStatus::ReachedIterationLimit,
+            HighsModelStatus::ReachedSolutionLimit,
+            HighsModelStatus::SolveError,
+            HighsModelStatus::Unknown,
+            HighsModelStatus::UnboundedOrInfeasible,
+        ] {
+            assert!(matches!(solver_failed(st), CostError::Solver(_)), "{st:?}");
+        }
     }
 }
