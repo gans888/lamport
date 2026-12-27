@@ -137,6 +137,28 @@ def plan(
     return _include_engine_groups(result, include_engine_groups)
 
 
+def tpot_floor(
+    cm: Any,
+    base: dict[str, Any],
+    state: dict[str, Any],
+    n: int,
+    *,
+    groups: Sequence[int] = (1,),
+    engines: Sequence[str] = (),
+    redundant_per_rank: Sequence[int] = (0,),
+    uneven_stages: bool = True,
+    exact_stages: bool = False,
+    knobs: Sequence[str] = (),
+) -> float | None:
+    """A lower bound on the TPOT of every plan :func:`search_state` can return for ``state`` on
+    ``n`` devices (same split-space arguments), from the bounds its search prunes by, without
+    any placement; None if no split is valid (#365)."""
+    out: float | None = cm.tpot_floor(json.dumps(base), json.dumps(state), n, list(groups),
+                                      list(engines), list(redundant_per_rank), uneven_stages,
+                                      exact_stages, list(knobs))  # fmt: skip
+    return out
+
+
 def search_state(
     cm: Any,
     base: dict[str, Any],

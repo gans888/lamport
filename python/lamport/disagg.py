@@ -211,6 +211,10 @@ def _split(result: dict[str, Any]) -> dict[str, Any]:
 class Sizer:
     """Prefill/decode sizing for one model, machine and workload."""
 
+    # Decode plan searches per (devices, batch), and their TPOT floors (#365).
+    _decode: dict[tuple[int, int], tuple[dict[str, Any], dict[str, Any]] | None]
+    _decode_floor: dict[tuple[int, int], float | None]
+
     def __init__(
         self,
         model: str | Path,
@@ -308,7 +312,7 @@ class Sizer:
         # Linear-attention models also hand over each request's recurrent state (SSM state in
         # the plan's state format, convolution state in BF16).
         self.state_bytes = float(s["ssm_state_elements"]) * sb + float(s["conv_state_elements"]) * 2
-        self._decode: dict[tuple[int, int], tuple[dict[str, Any], dict[str, Any]] | None] = {}
+        self._decode, self._decode_floor = {}, {}
         self._prefill: dict[int, tuple[dict[str, Any], dict[str, Any]] | None] = {}
         self.best: dict[str, Layout | None] = {}
 
@@ -402,10 +406,30 @@ class Sizer:
             self._prefill[p] = None if r is None else (r, r["plan"])
         return self._prefill[p]
 
+    def decode_floor(self, d: int, b: int) -> float | None:
+        """A lower bound on any decode plan's TPOT on ``d`` devices at batch ``b`` (the plan
+        search's own pruning bounds, no placement), cached; None if no split is valid."""
+        if (d, b) not in self._decode_floor:
+            self._decode_floor[(d, b)] = planner.tpot_floor(self.cm, self.base,
+                                                            self.batch_state(b), d)  # fmt: skip
+        return self._decode_floor[(d, b)]
+
     def decode_pool(self, d: int) -> Pool | None:
-        """The decode instance on ``d`` devices at its best batch within the TPOT target."""
+        """The decode instance on ``d`` devices at its best batch within the TPOT target.
+
+        Batches are tried largest first. A batch is searched only if it could still win: its
+        TPOT floor (``decode_floor``) must meet the target, and its best possible rate
+        ``b / (floor * E[output])`` must beat the best found so far (#365). A skipped batch
+        could at most tie, and a tie never replaces the earlier batch, so the answer is the
+        one searching every batch gives."""
         best: Pool | None = None
         for b in self.batches():
+            if (d, b) not in self._decode:
+                floor = self.decode_floor(d, b)
+                if floor is None or (self.tpot is not None and floor > self.tpot):
+                    continue  # no plan, or none within the target
+                if best is not None and b / (floor * self.len.output_mean) <= best.rate:
+                    continue  # can't beat the best batch so far
             got = self.decode_plan(d, b)
             if got is None:
                 continue

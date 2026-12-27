@@ -532,6 +532,57 @@ impl PyCostModel {
     /// Plan: search the split space, place optimally, and return the plan IR (and, if asked,
     /// the vendor-neutral export, and engine launch settings per engine) as JSON
     /// `{"ir", "export"?, "launch": {engine: engine-launch-v1}, "search"}`; `None` if nothing fits.
+    /// A lower bound on the TPOT of every plan `plan` can return for this state and split space
+    /// (the least of the bounds its search prunes by, before any placement); None if no split
+    /// is valid. Same split-space arguments as `plan` (#365).
+    #[pyo3(signature = (base_plan_json, state_json, devices, groups = vec![1], engines = vec![],
+                        redundant_per_rank = vec![0], uneven_pp = true, exact_pp = false,
+                        knobs = vec![]))]
+    #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)] // PyO3 owns the lists
+    fn tpot_floor(
+        &self,
+        py: Python<'_>,
+        base_plan_json: &str,
+        state_json: &str,
+        devices: u32,
+        groups: Vec<u32>,
+        engines: Vec<String>,
+        redundant_per_rank: Vec<u32>,
+        uneven_pp: bool,
+        exact_pp: bool,
+        knobs: Vec<String>,
+    ) -> PyResult<Option<f64>> {
+        let bad = |e: &dyn std::fmt::Display| PyValueError::new_err(e.to_string());
+        let base: Plan = serde_json::from_str(base_plan_json).map_err(|e| bad(&e))?;
+        let state: State = serde_json::from_str(state_json).map_err(|e| bad(&e))?;
+        let stages = if exact_pp {
+            Stages::Exact
+        } else if uneven_pp {
+            Stages::Rebalanced
+        } else {
+            Stages::Even
+        };
+        let targets = engines
+            .iter()
+            .map(|e| {
+                let engine = lamport_core::engine::Engine::parse(e).map_err(|e| bad(&e))?;
+                lamport_core::profile::EngineTarget::new(engine, &self.spec, self.facts.clone())
+                    .with_knobs(&knobs)
+                    .map_err(|e| bad(&e))
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        let space = SplitSpace {
+            groups,
+            redundant_per_rank,
+            stages,
+            targets,
+            ..SplitSpace::new(devices)
+        };
+        let cm = CostModel::new(&self.inv, &self.machine, self.calib.clone());
+        py.detach(|| cm.tpot_floor(&base, &state, &space))
+            .map_err(|e| bad(&e))
+    }
+
     #[pyo3(signature = (base_plan_json, state_json, devices, groups = vec![1], mode = "hal",
                         tpot_target_s = None, with_export = false, engines = vec![],
                         max_model_len = None, usd_per_device_hour = None,

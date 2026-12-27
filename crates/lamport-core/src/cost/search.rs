@@ -766,6 +766,49 @@ impl CostModel<'_> {
         if lp >= limit { Ok(None) } else { Ok(Some(lp)) }
     }
 
+    /// The lower bound on a candidate split's TPOT that the search sorts and prunes by.
+    fn candidate_bound(
+        &self,
+        p: &Plan,
+        state: &State,
+        space: &SplitSpace,
+        cache: &mut UniformEmaxCache,
+    ) -> Result<f64, CostError> {
+        let (st, times) = self.bound_stage_times_cached(p, state, Some(cache))?;
+        let total: f64 = times.iter().sum();
+        if space.stages == Stages::Exact && p.pp > 1 {
+            self.pipeline_bound(p, &st, &[total / f64::from(p.pp)], total)
+        } else {
+            self.pipeline_bound(p, &st, &times, total)
+        }
+    }
+
+    /// A lower bound on the TPOT of every plan [`CostModel::search`] can return for `state`
+    /// over `space`: the least of the bounds the search prunes by, before any placement (no
+    /// MILP). None if no candidate split is valid. A caller choosing among states (a decode
+    /// pool's batch sizes, #365) can skip a state whose best possible rate this rules out,
+    /// without changing the answer.
+    ///
+    /// # Errors
+    /// If the solver fails.
+    pub fn tpot_floor(
+        &self,
+        base: &Plan,
+        state: &State,
+        space: &SplitSpace,
+    ) -> Result<Option<f64>, CostError> {
+        let mut cache = UniformEmaxCache::new();
+        let mut floor: Option<f64> = None;
+        for p in candidates(self.model, base, space, state.batch()) {
+            match self.candidate_bound(&p, state, space, &mut cache) {
+                Ok(b) => floor = Some(floor.map_or(b, |f| f.min(b))),
+                Err(CostError::Plan(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(floor)
+    }
+
     /// Minimise TPOT over the split space with the optimal placement for each split.
     /// `state` holds all concurrent requests; a plan with `G` groups serves them as `G` groups.
     ///
@@ -820,20 +863,7 @@ impl CostModel<'_> {
         let mut emax_cache = UniformEmaxCache::new();
         let mut scored: Vec<(f64, usize, Plan)> = Vec::with_capacity(cands.len());
         for (i, p) in cands.into_iter().enumerate() {
-            let bound = if space.stages == Stages::Exact && p.pp > 1 {
-                self.bound_stage_times_cached(&p, state, Some(&mut emax_cache))
-                    .and_then(|(st, times)| {
-                        let total: f64 = times.iter().sum();
-                        self.pipeline_bound(&p, &st, &[total / f64::from(p.pp)], total)
-                    })
-            } else {
-                self.bound_stage_times_cached(&p, state, Some(&mut emax_cache))
-                    .and_then(|(st, times)| {
-                        let total: f64 = times.iter().sum();
-                        self.pipeline_bound(&p, &st, &times, total)
-                    })
-            };
-            match bound {
+            match self.candidate_bound(&p, state, space, &mut emax_cache) {
                 Ok(b) => scored.push((b, i, p)),
                 Err(CostError::Plan(_)) => {}
                 Err(e) => return Err(e),
@@ -2022,5 +2052,44 @@ mod tests {
             rebalanced.step.tpot,
             even.step.tpot
         );
+    }
+
+    /// `tpot_floor` is at most the TPOT of every plan the search returns, in every stage mode
+    /// and at every batch, so a caller may skip a state it rules out (#365).
+    #[test]
+    fn tpot_floor_bounds_every_search() {
+        let m = two_tier_machine(4, 30e9, 1e12, 1e10, 1e6);
+        let inv = homogeneous_inventory(4, 5_000_000_000, 7_500_000, 1_000, true);
+        let cm = CostModel::new(&inv, &m, Calib::default());
+        let base = Plan {
+            weight_format: NumFormat::Bf16,
+            kv_format: NumFormat::Bf16,
+            ..Plan::default()
+        };
+        for stages in [Stages::Even, Stages::Rebalanced, Stages::Exact] {
+            let space = SplitSpace {
+                allow_dp: true,
+                max_pp: Some(4),
+                groups: vec![1],
+                stages,
+                ..SplitSpace::new(4)
+            };
+            for batch in [1usize, 2, 8, 32] {
+                let state = State {
+                    contexts: vec![512.0; batch],
+                    ..State::default()
+                };
+                let floor = cm.tpot_floor(&base, &state, &space).expect("floor");
+                let best = cm
+                    .search(&base, &state, &space, Mode::Hal, true)
+                    .expect("search")
+                    .best;
+                if let Some(b) = best {
+                    let f = floor.expect("a feasible plan has a valid split");
+                    assert!(f <= b.step.tpot, "{stages:?} batch {batch}: {f} > {}", b.step.tpot);
+                    assert!(f > 0.0);
+                }
+            }
+        }
     }
 }
