@@ -6,6 +6,7 @@ import argparse
 import dataclasses
 import functools
 import json
+import math
 import os
 import sys
 from collections.abc import Mapping, Sequence
@@ -832,6 +833,15 @@ def _add_public_report_args(cal: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_pooled_args(cal: argparse.ArgumentParser) -> None:
+    cal.add_argument("--claim-tok-s", type=float, default=None,
+                     help="pooled: a vendor headline, tokens/s per user, as a lower bound on "
+                     "the best predicted speed (with --model, --isl, --osl)")  # fmt: skip
+    cal.add_argument("--model", default=None, help="pooled: the claim's model (under models/)")
+    cal.add_argument("--isl", type=int, default=None, help="pooled: the claim's prompt tokens")
+    cal.add_argument("--osl", type=int, default=None, help="pooled: the claim's output tokens")
+
+
 def _add_import_args(cal: argparse.ArgumentParser) -> None:
     cal.add_argument("--root", default=None, help="public: repository root (machines/, models/)")
     cal.add_argument("--from", dest="source", default="furiosa-perf",
@@ -850,9 +860,57 @@ def _add_import_args(cal: argparse.ArgumentParser) -> None:
     cal.add_argument("--source-url", default=None, help="import: where the results are published")
 
 
+def _calibrate_pooled(args: argparse.Namespace) -> int:
+    """``calibrate pooled --machine M``: a calibration for a GPU without public runs, pooled from
+    the shipped public calibrations of other machines (decision 0023)."""
+    from lamport import pooled  # noqa: PLC0415
+
+    if args.path or args.list or args.json or args.held_out or args.prefill:
+        raise SystemExit("calibrate pooled: takes --machine and the --claim-* options only")
+    if not args.machine:
+        raise SystemExit("calibrate pooled: --machine is required")
+    if (args.engine or "vllm") != "vllm":
+        raise SystemExit("calibrate pooled: only vLLM calibrations are pooled (tested on vLLM)")
+    claim_args = (args.model, args.isl, args.osl)
+    if args.claim_tok_s is None and any(a is not None for a in claim_args):
+        raise SystemExit("calibrate pooled: --model, --isl and --osl go with --claim-tok-s")
+    if args.claim_tok_s is not None and any(a is None for a in claim_args):
+        raise SystemExit("calibrate pooled: --claim-tok-s needs --model, --isl and --osl")
+    root = Path(args.root or ".")
+    base = machine.load(root / "machines" / f"{args.machine}.yaml").data
+    claim = None
+    if args.claim_tok_s is not None:
+        claim = pooled.Claim(args.claim_tok_s, args.model, args.isl, args.osl,
+                             args.weights or "bf16", args.kv)  # fmt: skip
+    try:
+        sources = pooled.pool(root, exclude=[base["name"]])
+        got = pooled.build(root, base, sources, claim)
+    except ValueError as e:
+        raise SystemExit(f"calibrate pooled: {e}") from e
+    doc = pooled.document(base, got, sources, claim)
+    out = args.output or f"{args.machine}.pooled.calib.yaml"
+    public.write_calibration(doc, out)
+    for i, n in enumerate(got.names):
+        who = got.pooled_from[n]
+        what = f"from {', '.join(who)}" if who else "no machine fits it: left at the default"
+        print(f"{n}: x{math.exp(got.z[i]):.3g} of the default ({what})")
+    if got.claim_best_tok_s is not None and claim is not None:
+        b0, b1 = got.claim_best_tok_s
+        moved = "raised to meet it" if b1 > b0 * (1 + 1e-6) else "already meets it"
+        print(f"claim {claim.tok_s:g} tok/s per user: best predicted {b0:.1f} -> {b1:.1f} "
+              f"({moved})")  # fmt: skip
+    print(
+        f"wrote {out}: pooled, not fitted to {base['name']}; median TPOT error 8-25% on "
+        "held-out GPUs; its lo/hi are the spread across machines, not an interval"
+    )
+    return 0
+
+
 def _calibrate(args: argparse.Namespace) -> int:
     if args.action == "public":
         return _calibrate_public(args)
+    if args.action == "pooled":
+        return _calibrate_pooled(args)
     if args.json:
         raise SystemExit(f"calibrate {args.action}: --json is only for 'calibrate public'")
     if args.action == "import":
@@ -2829,9 +2887,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     cal = sub.add_parser(
         "calibrate",
         help="calibration: 'kit MACHINE', 'fit MEASUREMENTS', "
-        "'public [--list | CORPUS... --machine M]' or 'import RESULTS... --machine M'",
+        "'public [--list | CORPUS... --machine M]', 'pooled --machine M' or "
+        "'import RESULTS... --machine M'",
     )
-    cal.add_argument("action", choices=["kit", "fit", "public", "import"])
+    cal.add_argument("action", choices=["kit", "fit", "public", "pooled", "import"])
     cal.add_argument(
         "path",
         nargs="*",
@@ -2844,7 +2903,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="public: list shipped public calibrations and their measured accuracy",
     )
-    cal.add_argument("--machine", help="public: machine file stem under machines/")
+    cal.add_argument("--machine", help="public, pooled: machine file stem under machines/")
     cal.add_argument(
         "--engine", default=None, help="public: fit this engine's points (default vllm)"
     )
@@ -2862,6 +2921,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     _add_public_report_args(cal)
     _add_import_args(cal)
+    _add_pooled_args(cal)
     cal.set_defaults(command="calibrate", func=_calibrate)
 
     _add_vendor_parser(sub)

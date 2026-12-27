@@ -366,6 +366,12 @@ configurations, not unmeasured plans. Each calibration's `environment` records t
 in its measurements; these may differ from the pinned legality profiles (vLLM 0.34.0 and SGLang
 1.0.0), so comparisons inherit that version-transfer assumption.
 
+## Machines without public runs: a pooled calibration
+
+`lamport calibrate pooled --machine M` writes a `calib-v1` file for a GPU nobody has published serving runs on ([decision 0023](../decisions/0023-pooled-calibration.md)). Each stage-1 parameter (`bw`, `hop`, and `c0` or `layer`) is the mean, over the other shipped vLLM calibrations, of its log offset from that machine's default, applied to `M`'s defaults. `--claim-tok-s` (with `--model`, `--isl`, `--osl`) adds a vendor headline as a lower bound on the best predicted per-user speed.
+
+Holding out each of the six vLLM GPUs, median TPOT error goes from 40–58% uncalibrated to 8–25%, or 7–25% with a headline. On NVIDIA NIM's A100 rows, which no fit saw, it goes from 40.5% to 9.8%. Copying the nearest same-vendor machine's calibration does better when the two fit the same overhead parameter (6–19%) and worse when they don't (21–42%). The file's `lo` and `hi` are the spread across machines, not an interval (coverage 23–68% of a nominal 90%). It's for layerwise GPUs only: other cost kinds are refused.
+
 ## Importing furiosa-perf results
 
 [furiosa-perf](https://github.com/furiosa-ai/furiosa-perf) is FuriosaAI's serving benchmark for RNGD (and vLLM on GPUs). Every point it measures is a self-describing `record.json`. It holds the model, the device count, the TP/PP/DP layout in cards, the backend version, the fixed input and output lengths, the concurrency, and the client's TPOT and TTFT statistics. `lamport calibrate import` turns such results into a corpus:

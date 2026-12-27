@@ -1,0 +1,586 @@
+[
+ {
+  "machine": "h100x8-nvlink",
+  "points": 85,
+  "sibling": "h200x8-nvlink",
+  "pooled_from": [
+   "h200x8-nvlink",
+   "b200x8-nvlink"
+  ],
+  "uncalibrated": 0.4032707638932619,
+  "sibling_error": 0.07044027114648466,
+  "pooled": 0.06189136382796656,
+  "own_fit": 0.035071925883413346,
+  "all": 0.22467728136602316,
+  "cross": 0.3656154656919983,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.04949861536796918,
+    "pooled+point": 0.04949861536796918,
+    "default+bound": 0.4032707638932619,
+    "default+point": 0.11319114811742892,
+    "cross+bound": 0.10038419388482223,
+    "cross+point": 0.10043330573105957,
+    "all+bound": 0.08163569115253133,
+    "all+point": 0.08166816512283948,
+    "coverage_90": 0.6588235294117647,
+    "draws_kept": 152
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.06189136382796656,
+    "pooled+point": 0.08572774287005736,
+    "default+bound": 0.4032707638932619,
+    "default+point": 0.27738524457690006,
+    "cross+bound": 0.20723613580852462,
+    "cross+point": 0.20723613580852462,
+    "all+bound": 0.16453501688216265,
+    "all+point": 0.16434146656717852,
+    "coverage_90": 0.7058823529411765,
+    "draws_kept": 392
+   }
+  ],
+  "pooled+bound": 0.05569498959796787,
+  "pooled+point": 0.06761317911901327,
+  "default+bound": 0.4032707638932619,
+  "default+point": 0.1952881963471645,
+  "cross+bound": 0.15381016484667343,
+  "cross+point": 0.1538347207697921,
+  "all+bound": 0.12308535401734699,
+  "all+point": 0.123004815845009,
+  "coverage_90": 0.6823529411764706,
+  "product": {
+   "machine": "h100x8-nvlink",
+   "pool": 0.22727214093317527,
+   "pool+claim": 0.14314932075038322,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.08234773675167939,
+     "best_tok_s": [
+      198.00193818812474,
+      275.50827929667133
+     ],
+     "claim_tok_s": 275.5337349982787
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.20395090474908706,
+     "best_tok_s": [
+      106.80391903345945,
+      109.69609731423925
+     ],
+     "claim_tok_s": 109.72266668738717
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "b200x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "hop": [
+     "b200x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "c0": [
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi"
+    ]
+   }
+  }
+ },
+ {
+  "machine": "h200x8-nvlink",
+  "points": 108,
+  "sibling": "h100x8-nvlink",
+  "pooled_from": [
+   "h100x8-nvlink",
+   "b200x8-nvlink"
+  ],
+  "uncalibrated": 0.4477642075006287,
+  "sibling_error": 0.062062815989936015,
+  "pooled": 0.1666284803456488,
+  "own_fit": 0.05169625172961034,
+  "all": 0.08072702273252441,
+  "cross": 0.3177799922875302,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.1666284803456488,
+    "pooled+point": 0.055902409184585056,
+    "default+bound": 0.4477642075006287,
+    "default+point": 0.9001365327755169,
+    "cross+bound": 0.06916462723251171,
+    "cross+point": 0.06918304288942212,
+    "all+bound": 0.05519555084016664,
+    "all+point": 0.055198836717157085,
+    "coverage_90": 0.42592592592592593,
+    "draws_kept": 347
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.1666284803456488,
+    "pooled+point": 0.0651849271232981,
+    "default+bound": 0.4477642075006287,
+    "default+point": 0.33155961337317086,
+    "cross+bound": 0.16153392723860727,
+    "cross+point": 0.16153392723860727,
+    "all+bound": 0.08072702273252441,
+    "all+point": 0.08828612369699756,
+    "coverage_90": 0.3888888888888889,
+    "draws_kept": 334
+   }
+  ],
+  "pooled+bound": 0.1666284803456488,
+  "pooled+point": 0.06054366815394158,
+  "default+bound": 0.4477642075006287,
+  "default+point": 0.6158480730743439,
+  "cross+bound": 0.11534927723555949,
+  "cross+point": 0.11535848506401469,
+  "all+bound": 0.06796128678634553,
+  "all+point": 0.07174248020707732,
+  "coverage_90": 0.40740740740740744,
+  "product": {
+   "machine": "h200x8-nvlink",
+   "pool": 0.08364213951268784,
+   "pool+claim": 0.07058353037738438,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.05752492124208092,
+     "best_tok_s": [
+      245.07841551124906,
+      279.6095065623922
+     ],
+     "claim_tok_s": 279.61003930302365
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.08364213951268784,
+     "best_tok_s": [
+      134.79361277850674,
+      134.79361277850674
+     ],
+     "claim_tok_s": 126.12462893164242
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "hop": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "c0": [
+     "h100x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi"
+    ]
+   }
+  }
+ },
+ {
+  "machine": "b200x8-nvlink",
+  "points": 174,
+  "sibling": "h200x8-nvlink",
+  "pooled_from": [
+   "h100x8-nvlink",
+   "h200x8-nvlink"
+  ],
+  "uncalibrated": 0.4679024133606454,
+  "sibling_error": 0.2104553196946118,
+  "pooled": 0.16384453692209466,
+  "own_fit": 0.058892023008634886,
+  "all": 0.22008044824034123,
+  "cross": 0.24042215412771772,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.16384453692209466,
+    "pooled+point": 0.13417057090846718,
+    "default+bound": 0.4679024133606454,
+    "default+point": 0.19781815696757893,
+    "cross+bound": 0.11467256487438848,
+    "cross+point": 0.11467256487438848,
+    "all+bound": 0.07819323565808961,
+    "all+point": 0.07819323565808961,
+    "coverage_90": 0.6091954022988506,
+    "draws_kept": 393
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.16384453692209466,
+    "pooled+point": 0.09074401540291605,
+    "default+bound": 0.4679024133606454,
+    "default+point": 0.0801024181668939,
+    "cross+bound": 0.1487882457994737,
+    "cross+point": 0.1487882457994737,
+    "all+bound": 0.10308830365372645,
+    "all+point": 0.10308830365372645,
+    "coverage_90": 0.4367816091954023,
+    "draws_kept": 360
+   }
+  ],
+  "pooled+bound": 0.16384453692209466,
+  "pooled+point": 0.11245729315569161,
+  "default+bound": 0.4679024133606454,
+  "default+point": 0.1389602875672364,
+  "cross+bound": 0.1317304053369311,
+  "cross+point": 0.1317304053369311,
+  "all+bound": 0.09064076965590803,
+  "all+point": 0.09064076965590803,
+  "coverage_90": 0.5229885057471264,
+  "product": {
+   "machine": "b200x8-nvlink",
+   "pool": 0.22008044825800455,
+   "pool+claim": 0.08589317142936792,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.07179784552810597,
+     "best_tok_s": [
+      278.447198466286,
+      389.7499745330069
+     ],
+     "claim_tok_s": 415.18802867947045
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.09998849733062987,
+     "best_tok_s": [
+      128.8144121321656,
+      158.39066019257135
+     ],
+     "claim_tok_s": 158.51039609054658
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "hop": [
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "layer": [
+     "mi355x8-xgmi"
+    ]
+   }
+  }
+ },
+ {
+  "machine": "mi300x8-xgmi",
+  "points": 112,
+  "sibling": "mi325x8-xgmi",
+  "pooled_from": [
+   "mi325x8-xgmi",
+   "mi355x8-xgmi"
+  ],
+  "uncalibrated": 0.5431927534594074,
+  "sibling_error": 0.13319966144461282,
+  "pooled": 0.1366168457553229,
+  "own_fit": 0.1228621813585038,
+  "all": 0.22891606671001907,
+  "cross": 0.27949653085120435,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.14080824839333467,
+    "pooled+point": 0.14080824839333467,
+    "default+bound": 0.5431927534594074,
+    "default+point": 0.3258939602362136,
+    "cross+bound": 0.27949653085120435,
+    "cross+point": 0.18460892086503905,
+    "all+bound": 0.22891606671001907,
+    "all+point": 0.18592140021957304,
+    "coverage_90": NaN,
+    "draws_kept": 0
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.13140202388277095,
+    "pooled+point": 0.13140202388277095,
+    "default+bound": 0.5431927534594074,
+    "default+point": 0.2746467681754703,
+    "cross+bound": 0.27949653085120435,
+    "cross+point": 0.18237677166654753,
+    "all+bound": 0.22891606671001907,
+    "all+point": 0.14189559389161704,
+    "coverage_90": NaN,
+    "draws_kept": 4
+   }
+  ],
+  "pooled+bound": 0.1361051361380528,
+  "pooled+point": 0.1361051361380528,
+  "default+bound": 0.5431927534594074,
+  "default+point": 0.30027036420584197,
+  "cross+bound": 0.27949653085120435,
+  "cross+point": 0.1834928462657933,
+  "all+bound": 0.22891606671001907,
+  "all+point": 0.16390849705559504,
+  "coverage_90": NaN,
+  "product": {
+   "machine": "mi300x8-xgmi",
+   "pool": 0.2264339765259566,
+   "pool+claim": 0.2264339765259566,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.2264339765259566,
+     "best_tok_s": [
+      276.3934195846832,
+      276.3934195846832
+     ],
+     "claim_tok_s": 248.99731019669085
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.2264339765259566,
+     "best_tok_s": [
+      151.533264578423,
+      151.533264578423
+     ],
+     "claim_tok_s": 119.92462096374986
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "hop": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi325x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "c0": [
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi325x8-xgmi"
+    ]
+   }
+  }
+ },
+ {
+  "machine": "mi325x8-xgmi",
+  "points": 104,
+  "sibling": "mi300x8-xgmi",
+  "pooled_from": [
+   "mi300x8-xgmi",
+   "mi355x8-xgmi"
+  ],
+  "uncalibrated": 0.5772806900222638,
+  "sibling_error": 0.19353944494839004,
+  "pooled": 0.17585351354600864,
+  "own_fit": 0.1676036528172773,
+  "all": 0.25225804373607646,
+  "cross": 0.301044983854192,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.16806889889931836,
+    "pooled+point": 0.16806889889931836,
+    "default+bound": 0.5772806900222638,
+    "default+point": 0.31503652012296796,
+    "cross+bound": 0.301044983854192,
+    "cross+point": 0.20807790169872314,
+    "all+bound": 0.25225804373607646,
+    "all+point": 0.1898023893538956,
+    "coverage_90": 0.28846153846153844,
+    "draws_kept": 92
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.16425811197635404,
+    "pooled+point": 0.16425811197635404,
+    "default+bound": 0.5772806900222638,
+    "default+point": 0.273463885429432,
+    "cross+bound": 0.301044983854192,
+    "cross+point": 0.2290890077087533,
+    "all+bound": 0.25225804373607646,
+    "all+point": 0.18121318755922755,
+    "coverage_90": 0.23076923076923078,
+    "draws_kept": 162
+   }
+  ],
+  "pooled+bound": 0.1661635054378362,
+  "pooled+point": 0.1661635054378362,
+  "default+bound": 0.5772806900222638,
+  "default+point": 0.29425020277619995,
+  "cross+bound": 0.301044983854192,
+  "cross+point": 0.21858345470373822,
+  "all+bound": 0.25225804373607646,
+  "all+point": 0.18550778845656157,
+  "coverage_90": 0.2596153846153846,
+  "product": {
+   "machine": "mi325x8-xgmi",
+   "pool": 0.25000178869259376,
+   "pool+claim": 0.25000178869259376,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.25000178869259376,
+     "best_tok_s": [
+      295.9407922370046,
+      295.9407922370046
+     ],
+     "claim_tok_s": 221.8883042230605
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.25000178869259376,
+     "best_tok_s": [
+      154.07918471540904,
+      154.07918471540904
+     ],
+     "claim_tok_s": 125.54496365890677
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "hop": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi355x8-xgmi"
+    ],
+    "c0": [
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi"
+    ]
+   }
+  }
+ },
+ {
+  "machine": "mi355x8-xgmi",
+  "points": 151,
+  "sibling": "mi325x8-xgmi",
+  "pooled_from": [
+   "mi300x8-xgmi",
+   "mi325x8-xgmi"
+  ],
+  "uncalibrated": 0.5433609812027527,
+  "sibling_error": 0.4174926788677773,
+  "pooled": 0.33609036323454233,
+  "own_fit": 0.0873862681091846,
+  "all": 0.12438392958900113,
+  "cross": 0.1131319392643435,
+  "headline": [
+   {
+    "headline_model": "gpt-oss-120b",
+    "pooled+bound": 0.33609036323454233,
+    "pooled+point": 0.10683938440696339,
+    "default+bound": 0.5433609812027527,
+    "default+point": 1.2540403119850856,
+    "cross+bound": 0.1364976393818269,
+    "cross+point": 0.1364976393818269,
+    "all+bound": 0.12438392958900113,
+    "all+point": 0.1030624245066718,
+    "coverage_90": 0.23178807947019867,
+    "draws_kept": 400
+   },
+   {
+    "headline_model": "llama-3.1-70b",
+    "pooled+bound": 0.33609036323454233,
+    "pooled+point": 0.08002529618606369,
+    "default+bound": 0.5433609812027527,
+    "default+point": 0.9934010605041887,
+    "cross+bound": 0.1131319392643435,
+    "cross+point": 0.11541641262179758,
+    "all+bound": 0.12438392958900113,
+    "all+point": 0.07953026210389047,
+    "coverage_90": 0.23178807947019867,
+    "draws_kept": 398
+   }
+  ],
+  "pooled+bound": 0.33609036323454233,
+  "pooled+point": 0.09343234029651354,
+  "default+bound": 0.5433609812027527,
+  "default+point": 1.1237206862446372,
+  "cross+bound": 0.1248147893230852,
+  "cross+point": 0.12595702600181224,
+  "all+bound": 0.12438392958900113,
+  "all+point": 0.09129634330528114,
+  "coverage_90": 0.23178807947019867,
+  "product": {
+   "machine": "mi355x8-xgmi",
+   "pool": 0.12353389104522672,
+   "pool+claim": 0.12353389104522672,
+   "claims": [
+    {
+     "headline_model": "gpt-oss-120b",
+     "error": 0.12353389104522672,
+     "best_tok_s": [
+      348.63453351225746,
+      348.63453351225746
+     ],
+     "claim_tok_s": 318.23831052068425
+    },
+    {
+     "headline_model": "llama-3.1-70b",
+     "error": 0.12353389104522672,
+     "best_tok_s": [
+      163.18417817226666,
+      163.18417817226666
+     ],
+     "claim_tok_s": 136.2610714681534
+    }
+   ],
+   "pooled_from": {
+    "bw": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi"
+    ],
+    "hop": [
+     "b200x8-nvlink",
+     "h100x8-nvlink",
+     "h200x8-nvlink",
+     "mi300x8-xgmi",
+     "mi325x8-xgmi"
+    ],
+    "layer": [
+     "b200x8-nvlink"
+    ]
+   }
+  }
+ }
+]

@@ -1,0 +1,14 @@
+{
+ "machine": "a100x8-nvlink",
+ "points": 32,
+ "dropped_infeasible": 4,
+ "uncalibrated": 0.40492043314678794,
+ "pooled": 0.09799563233908476,
+ "pooled_nvidia_only": 0.1655348310927735,
+ "pooled+claim": 0.09799563233908476,
+ "claim_best_tok_s": [
+  57.78381237410488,
+  57.78381237410488
+ ],
+ "claim_tok_s": 55.21811154058531
+}
