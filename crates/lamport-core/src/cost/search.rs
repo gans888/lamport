@@ -2086,7 +2086,11 @@ mod tests {
                     .best;
                 if let Some(b) = best {
                     let f = floor.expect("a feasible plan has a valid split");
-                    assert!(f <= b.step.tpot, "{stages:?} batch {batch}: {f} > {}", b.step.tpot);
+                    assert!(
+                        f <= b.step.tpot,
+                        "{stages:?} batch {batch}: {f} > {}",
+                        b.step.tpot
+                    );
                     assert!(f > 0.0);
                 }
             }
